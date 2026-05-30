@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gene Sequence Alignment System</title>
+  <link rel="stylesheet" href="/web/static/style.css">
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="header-title">
+        <span class="icon-dna">&#x1F9EC;</span>
+        <h1>Gene Sequence Alignment System</h1>
+      </div>
+      <div class="header-status">
+        <span class="status-badge" id="system-status">System Online</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section id="upload-section">
+      <div class="section-header">
+        <h2>&#x1F4C1; Upload Sequence File</h2>
+      </div>
+      <div class="card">
+        <div class="upload-zone" id="upload-zone">
+          <div class="upload-icon">&#x1F4C4;</div>
+          <div class="upload-text">Drag &amp; drop your FASTA file here</div>
+          <div class="upload-hint">or <span>click to browse</span> &mdash; supports .fasta, .fa, .fna</div>
+          <input type="file" id="file-input" accept=".fasta,.fa,.fna,.fas,.txt">
+        </div>
+        <form class="upload-form" id="upload-form">
+          <div class="form-group">
+            <label for="align-method">Alignment Method</label>
+            <select id="align-method">
+              <option value="smith-waterman" selected>Smith-Waterman (Local)</option>
+              <option value="needleman-wunsch">Needleman-Wunsch (Global)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="scoring-matrix">Scoring Matrix</label>
+            <select id="scoring-matrix">
+              <option value="default" selected>Default (Match=2, Mismatch=-1)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="gap-penalty">Gap Open Penalty</label>
+            <input type="number" id="gap-penalty" value="-3" step="1">
+          </div>
+          <button type="submit" class="btn btn-primary" id="upload-btn">&#x2B06; Upload &amp; Align</button>
+        </form>
+        <div class="progress-container" id="upload-progress">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="upload-progress-fill"></div>
+          </div>
+          <div class="progress-label">
+            <span>Uploading...</span>
+            <span id="upload-progress-label">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tasks-section">
+      <div class="section-header">
+        <h2>&#x1F4CB; Alignment Tasks</h2>
+        <button class="btn btn-secondary btn-sm" onclick="app.refreshTasks()">&#x21BB; Refresh</button>
+      </div>
+      <div class="task-list" id="task-list">
+        <div class="empty-state">
+          <div class="empty-icon">&#x1F9EC;</div>
+          <p>Loading tasks...</p>
+        </div>
+      </div>
+      <div class="pagination" id="task-pagination">
+        <button class="btn btn-secondary btn-sm" onclick="app.prevPage()">&larr; Previous</button>
+        <span class="page-info" id="page-info">Page 1 of 1</span>
+        <button class="btn btn-secondary btn-sm" onclick="app.nextPage()">Next &rarr;</button>
+      </div>
+    </section>
+
+    <section id="workers-section">
+      <div class="section-header">
+        <h2>&#x1F5A5;&#xFE0F; Worker Nodes</h2>
+        <button class="btn btn-secondary btn-sm" onclick="app.refreshWorkers()">&#x21BB; Refresh</button>
+      </div>
+      <div id="worker-list">
+        <div class="empty-state">
+          <div class="empty-icon">&#x1F5A5;&#xFE0F;</div>
+          <p>Loading workers...</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Gene Sequence Alignment System &mdash; Distributed Computing Platform</p>
+      <div class="footer-links">
+        <a href="/swagger/index.html" target="_blank">API Documentation</a>
+        <a href="/api/v1/tasks" target="_blank">Tasks API</a>
+        <a href="/api/v1/workers" target="_blank">Workers API</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    let currentPage = 1;
+  </script>
+  <script src="/web/static/app.js"></script>
+
+</body>
+</html>

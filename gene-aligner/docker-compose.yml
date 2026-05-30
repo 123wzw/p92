@@ -1,0 +1,100 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-genealigner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-genealigner123}
+      POSTGRES_DB: ${POSTGRES_DB:-genealigner}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-genealigner}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: ${SERVER_PORT:-8080}
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${REDIS_DB:-0}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-genealigner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-genealigner123}
+      POSTGRES_DB: ${POSTGRES_DB:-genealigner}
+      WORKER_QUEUE_PREFIX: gene:worker:queue
+      RESULT_QUEUE_PREFIX: gene:result:queue
+      FRAGMENT_SIZE: ${FRAGMENT_SIZE:-1000}
+      HEARTBEAT_INTERVAL: ${HEARTBEAT_INTERVAL:-10}
+      TASK_TIMEOUT: ${TASK_TIMEOUT:-3600}
+    ports:
+      - "8080:8080"
+    command: ["scheduler"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      scheduler:
+        condition: service_healthy
+    environment:
+      REDIS_ADDR: redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DB: ${REDIS_DB:-0}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-genealigner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-genealigner123}
+      POSTGRES_DB: ${POSTGRES_DB:-genealigner}
+      WORKER_QUEUE_PREFIX: gene:worker:queue
+      RESULT_QUEUE_PREFIX: gene:result:queue
+      HEARTBEAT_INTERVAL: ${HEARTBEAT_INTERVAL:-10}
+      TASK_TIMEOUT: ${TASK_TIMEOUT:-3600}
+    command: ["/usr/local/bin/worker", "--scheduler", "http://scheduler:8080"]
+    deploy:
+      replicas: 3
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
